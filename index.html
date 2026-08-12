@@ -1,135 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlay Arena</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            padding: 40px 20px;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 50px;
-        }
-
-        h1 {
-            font-size: 42px;
-            color: #38bdf8;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
-            margin-bottom: 10px;
-        }
-
-        p.subtitle {
-            font-size: 16px;
-            color: #94a3b8;
-        }
-
-        .game-grid {
-            display: flex;
-            gap: 30px;
-            flex-wrap: wrap;
-            justify-content: center;
-            max-width: 900px;
-        }
-
-        .game-card {
-            background: #1e293b;
-            border: 2px solid #334155;
-            border-radius: 16px;
-            width: 300px;
-            padding: 30px 20px;
-            text-align: center;
-            transition: transform 0.2s, box-shadow 0.2s;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .game-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-            border-color: #38bdf8;
-        }
-
-        .icon {
-            font-size: 48px;
-            margin-bottom: 20px;
-        }
-
-        h2 {
-            font-size: 24px;
-            margin-bottom: 10px;
-            color: #e2e8f0;
-        }
-
-        p.desc {
-            font-size: 14px;
-            color: #cbd5e1;
-            margin-bottom: 25px;
-            line-height: 1.5;
-        }
-
-        .play-btn {
-            background: #2563eb;
-            color: white;
-            border: none;
-            padding: 10px 24px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            width: 100%;
-            transition: background 0.2s;
-        }
-
-        .game-card:hover .play-btn {
-            background: #3b82f6;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelPlay Arena | Retro Web Gaming Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0b0c10;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .neon-card {
+      transition: all 0.3s ease;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+    }
+    .neon-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.5);
+      border-color: #00ffff;
+    }
+    .glow-text-cyan {
+      color: #00ffff;
+      text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+    }
+  </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col justify-between items-center p-4 md:p-8">
 
-    <header>
-        <h1>PixelPlay Arena</h1>
-        <p class="subtitle">Select a game to start playing</p>
-    </header>
-
-    <div class="game-grid">
-        <!-- Obby Stage Rush Card -->
-        <a href="obby.html" class="game-card">
-            <div class="icon">🏃‍♂️</div>
-            <h2>Obby Stage Rush</h2>
-            <p class="desc">Jump, dash, and survive the ultimate obstacle course. Collect coins and upgrade your character!</p>
-            <button class="play-btn">Play Now</button>
-        </a>
-
-        <!-- Arcade Classics Card -->
-        <a href="arcade.html" class="game-card">
-            <div class="icon">🦖</div>
-            <h2>Arcade Classics</h2>
-            <p class="desc">Enjoy two retro favorites! Test your reflexes in Dino Runner or master the Classic Snake game.</p>
-            <button class="play-btn">Play Now</button>
-        </a>
+  <!-- Header Section -->
+  <header class="text-center my-6">
+    <div class="inline-block bg-cyan-950/60 border border-cyan-500/50 px-4 py-1 rounded-full text-xs font-bold text-cyan-400 tracking-widest uppercase mb-3">
+      Team Samaritan
     </div>
+    <h1 class="text-5xl md:text-7xl font-black italic tracking-wider glow-text-cyan uppercase">
+      PixelPlay Arena
+    </h1>
+    <p class="text-slate-400 mt-2 text-sm md:text-base tracking-wide max-w-xl mx-auto">
+      Zero-Install Retro Web Gaming Hub. Select a game below and play instantly inside your browser!
+    </p>
+  </header>
+
+  <!-- Game Selection Cards -->
+  <main class="w-full max-w-6xl my-auto">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+      <!-- Game 1: Obby Stage Rush -->
+      <div class="neon-card rounded-2xl p-6 border border-slate-700 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 bg-pink-600 text-white text-[10px] font-black px-3 py-1 rounded-bl-lg uppercase tracking-wider">
+          Flagship Platformer
+        </div>
+        <div>
+          <div class="text-4xl mb-3">🏃‍♂️</div>
+          <h2 class="text-2xl font-black italic text-white uppercase mb-2">Obby Stage Rush</h2>
+          <p class="text-slate-300 text-sm mb-4">
+            Fast-paced 15-stage precision platformer. Dodge lava, double-jump, dash, and race against time!
+          </p>
+          <div class="flex gap-2 mb-6">
+            <span class="text-xs bg-pink-950/60 text-pink-400 px-2.5 py-1 rounded border border-pink-800/50 font-semibold">15 Stages</span>
+            <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700 font-semibold">Speedrun HUD</span>
+          </div>
+        </div>
+        <a href="obby.html" class="block text-center w-full bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black italic py-3 rounded-xl shadow-[0_0_15px_rgba(255,0,127,0.4)] transition">
+          PLAY OBBY
+        </a>
+      </div>
+
+      <!-- Game 2: Arcade Classics -->
+      <div class="neon-card rounded-2xl p-6 border border-slate-700 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 bg-cyan-600 text-white text-[10px] font-black px-3 py-1 rounded-bl-lg uppercase tracking-wider">
+          Retro Favorites
+        </div>
+        <div>
+          <div class="text-4xl mb-3">🕹️</div>
+          <h2 class="text-2xl font-black italic text-white uppercase mb-2">Arcade Classics</h2>
+          <p class="text-slate-300 text-sm mb-4">
+            Endless retro high-score chasers featuring nostalgic favorites Dino Runner and Classic Snake.
+          </p>
+          <div class="flex gap-2 mb-6">
+            <span class="text-xs bg-cyan-950/60 text-cyan-400 px-2.5 py-1 rounded border border-cyan-800/50 font-semibold">Dino & Snake</span>
+            <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700 font-semibold">High Scores</span>
+          </div>
+        </div>
+        <a href="arcade.html" class="block text-center w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black italic py-3 rounded-xl shadow-[0_0_15px_rgba(0,255,255,0.4)] transition">
+          PLAY CLASSICS
+        </a>
+      </div>
+
+      <!-- Game 3: Neon Highway Racer 3D -->
+      <div class="neon-card rounded-2xl p-6 border border-slate-700 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 bg-yellow-500 text-black text-[10px] font-black px-3 py-1 rounded-bl-lg uppercase tracking-wider">
+          New 3D Mode
+        </div>
+        <div>
+          <div class="text-4xl mb-3">🏎️</div>
+          <h2 class="text-2xl font-black italic text-white uppercase mb-2">Neon Racer 3D</h2>
+          <p class="text-slate-300 text-sm mb-4">
+            High-speed 3D synthwave highway racer. Dodge traffic, collect coins, and buy faster cars!
+          </p>
+          <div class="flex gap-2 mb-6">
+            <span class="text-xs bg-yellow-950/60 text-yellow-400 px-2.5 py-1 rounded border border-yellow-800/50 font-semibold">Three.js 3D</span>
+            <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700 font-semibold">Garage Shop</span>
+          </div>
+        </div>
+        <a href="neon-racer.html" class="block text-center w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-black font-black italic py-3 rounded-xl shadow-[0_0_15px_rgba(255,234,0,0.4)] transition">
+          RACE NOW
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer Section -->
+  <footer class="w-full max-w-4xl text-center my-6 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-4">
+    <div>
+      Crafted by <span class="text-white font-bold">Team Samaritan</span>
+    </div>
+    <div class="flex gap-4">
+      <a href="https://github.com/tspratham09-hue/PixelPlay-Arena" target="_blank" class="hover:text-cyan-400 transition flex items-center gap-1">
+        💻 <span>GitHub Repository</span>
+      </a>
+    </div>
+  </footer>
 
 </body>
 </html>

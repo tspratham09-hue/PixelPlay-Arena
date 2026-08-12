@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Arcade Highway Racer 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background-color: #0f0c29; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+    #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+    
+    /* UI Overlays */
+    .screen { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column; }
+    .active-screen { display: flex; }
+    .glass-panel { background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(10px); border: 2px solid rgba(0, 255, 255, 0.3); box-shadow: 0 0 20px rgba(0, 255, 255, 0.2); }
+    
+    /* Arcade Speedometer */
+    .speedometer { position: absolute; bottom: 20px; right: 120px; width: 120px; height: 120px; border-radius: 50%; border: 4px solid #0ff; background: radial-gradient(circle, rgba(0,255,255,0.1) 0%, rgba(0,0,0,0.8) 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 0 15px #0ff, inset 0 0 15px #0ff; }
+    .speed-text { color: #0ff; font-size: 2.5rem; font-weight: 900; font-style: italic; line-height: 1; text-shadow: 0 0 10px #0ff; }
+    .speed-unit { color: #fff; font-size: 0.8rem; font-weight: bold; letter-spacing: 2px; }
+
+    /* On-Screen Mobile Controls */
+    .control-btn { background: rgba(0, 255, 255, 0.1); border: 2px solid rgba(0, 255, 255, 0.5); border-radius: 15px; color: white; display: flex; justify-content: center; align-items: center; font-size: 2rem; box-shadow: 0 0 10px rgba(0,255,255,0.3); cursor: pointer; transition: 0.1s; }
+    .control-btn:active { background: rgba(0, 255, 255, 0.4); transform: scale(0.95); }
+    
+    .btn-steer { width: 70px; height: 70px; border-radius: 50%; }
+    .btn-pedal { width: 60px; height: 90px; border-radius: 10px; }
+    
+    .controls-left { position: absolute; bottom: 30px; left: 30px; display: flex; gap: 15px; }
+    .controls-right { position: absolute; bottom: 30px; right: 30px; display: flex; gap: 15px; align-items: flex-end; }
+    .controls-top { position: absolute; top: 20px; right: 20px; display: flex; gap: 10px; flex-direction: column; }
+
+    /* Glowing Text */
+    .neon-text-blue { color: #0ff; text-shadow: 0 0 5px #0ff, 0 0 10px #0ff; }
+    .neon-text-yellow { color: #ffea00; text-shadow: 0 0 5px #ffea00, 0 0 10px #ffea00; }
+    .neon-text-red { color: #ff003c; text-shadow: 0 0 5px #ff003c, 0 0 10px #ff003c; }
+
+    /* Progress Bars */
+    .stat-bar { height: 8px; background: #333; border-radius: 4px; overflow: hidden; width: 100%; margin-top: 5px; }
+    .stat-fill { height: 100%; background: #0ff; box-shadow: 0 0 10px #0ff; }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+<!-- Back to Main Hub Button -->
+<a href="index.html" class="absolute top-4 left-6 z-50 bg-slate-900/80 text-cyan-400 px-4 py-2 rounded-xl border border-cyan-500/50 hover:bg-cyan-900/50 font-bold transition flex items-center gap-2">
+  <span>←</span> Back to Hub
+</a>
+  <!-- MAIN MENU & GARAGE UI -->
+  <div id="ui-garage" class="screen active-screen p-6 justify-center items-center bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl p-6 flex flex-col md:flex-row gap-6 relative">
+      
+      <!-- Top Resources -->
+      <div class="absolute top-4 right-6 flex gap-4">
+        <div class="bg-black/50 px-4 py-2 rounded-lg border border-yellow-500/50 flex items-center gap-2 shadow-[0_0_10px_rgba(255,234,0,0.3)]">
+          <span class="text-yellow-400 font-black">🪙</span>
+          <span id="garage-coins" class="text-white font-bold font-mono">0</span>
+        </div>
+      </div>
+
+      <!-- Car Showcase Info -->
+      <div class="flex-1 mt-10">
+        <h1 class="text-4xl font-black italic text-white mb-2 uppercase" id="car-title">STRIKER V8</h1>
+        <div class="flex gap-2 mb-6">
+          <span class="px-2 py-1 bg-cyan-900/50 text-cyan-400 text-xs font-bold rounded border border-cyan-800">SPORTS</span>
+          <span class="px-2 py-1 bg-red-900/50 text-red-400 text-xs font-bold rounded border border-red-800">RWD</span>
+        </div>
+
+        <div class="space-y-4 max-w-sm">
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 font-bold uppercase"><label>Top Speed</label><span id="stat-speed-val">220 km/h</span></div>
+            <div class="stat-bar"><div id="stat-speed" class="stat-fill" style="width: 50%;"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 font-bold uppercase"><label>Handling</label></div>
+            <div class="stat-bar"><div id="stat-handling" class="stat-fill bg-purple-500 shadow-[0_0_10px_purple]" style="width: 70%;"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-slate-300 font-bold uppercase"><label>Acceleration</label></div>
+            <div class="stat-bar"><div id="stat-accel" class="stat-fill bg-red-500 shadow-[0_0_10px_red]" style="width: 60%;"></div></div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex gap-4">
+          <button id="btn-action" onclick="handleGarageAction()" class="flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black italic text-xl py-4 rounded-xl shadow-[0_0_20px_rgba(0,255,255,0.5)] transition-transform hover:scale-105 uppercase">
+            PLAY
+          </button>
+        </div>
+      </div>
+
+      <!-- Car Selector -->
+      <div class="w-full md:w-1/3 flex flex-col gap-3 mt-10 overflow-y-auto max-h-[60vh] pr-2" id="car-list">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD UI -->
+  <div id="ui-hud" class="screen pointer-events-none">
+    
+    <!-- Top Bar Info -->
+    <div class="absolute top-4 left-1/2 transform -translate-x-1/2 flex gap-8 glass-panel px-6 py-2 rounded-full pointer-events-auto">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Distance</div>
+        <div class="neon-text-blue font-black text-xl italic" id="hud-dist">0.0 km</div>
+      </div>
+      <div class="w-px bg-slate-700"></div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Coins</div>
+        <div class="neon-text-yellow font-black text-xl italic" id="hud-coins">0</div>
+      </div>
+    </div>
+
+    <!-- Right Side Utility Buttons -->
+    <div class="controls-top pointer-events-auto">
+      <button onclick="toggleLights()" class="w-12 h-12 bg-slate-800/80 border border-slate-600 rounded-full flex items-center justify-center text-xl shadow-lg">💡</button>
+      <button onmousedown="playHorn()" ontouchstart="playHorn()" class="w-12 h-12 bg-slate-800/80 border border-slate-600 rounded-full flex items-center justify-center text-xl shadow-lg">🔊</button>
+    </div>
+
+    <!-- Analog/Digital Speedometer -->
+    <div class="speedometer">
+      <div class="speed-text" id="hud-speed">0</div>
+      <div class="speed-unit">KM/H</div>
+    </div>
+
+    <!-- Mobile Controls (Left/Right Steering) -->
+    <div class="controls-left pointer-events-auto">
+      <button id="btn-left" class="control-btn btn-steer">◀</button>
+      <button id="btn-right" class="control-btn btn-steer">▶</button>
+    </div>
+
+    <!-- Mobile Controls (Gas/Brake) -->
+    <div class="controls-right pointer-events-auto">
+      <button id="btn-brake" class="control-btn btn-pedal" style="background: rgba(255,0,0,0.2); border-color: red;">🛑</button>
+      <button id="btn-gas" class="control-btn btn-pedal" style="height: 110px; background: rgba(0,255,0,0.2); border-color: lime;">⚡</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER UI -->
+  <div id="ui-gameover" class="screen p-6 justify-center items-center bg-red-900/40 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-8 text-center border-red-500/50 shadow-[0_0_30px_rgba(255,0,0,0.3)]">
+      <h2 class="text-5xl font-black italic neon-text-red mb-2 uppercase">CRASHED!</h2>
+      <p class="text-slate-300 mb-8 font-bold">Your car was totaled.</p>
+      
+      <div class="bg-black/50 rounded-xl p-4 mb-8 space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+          <span class="text-slate-400 font-bold uppercase text-sm">Distance Driven</span>
+          <span class="neon-text-blue font-black text-2xl italic" id="over-dist">0.0 km</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400 font-bold uppercase text-sm">Coins Collected</span>
+          <span class="neon-text-yellow font-black text-2xl italic" id="over-coins">0</span>
+        </div>
+      </div>
+
+      <div class="flex gap-4">
+        <button onclick="goToGarage()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl border border-slate-600 transition">GARAGE</button>
+        <button onclick="startGame()" class="flex-1 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-black italic text-xl py-3 rounded-xl shadow-[0_0_15px_rgba(255,0,0,0.5)] transition">RETRY</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // GAME STATE & ECONOMY
+    // ==========================================
+    let gameState = 'GARAGE'; // GARAGE, PLAYING, GAMEOVER
+    let playerCoins = parseInt(localStorage.getItem('racingCoins')) || 500;
+    let unlockedCars = JSON.parse(localStorage.getItem('racingUnlocked')) || ['c1'];
+    let activeCarId = 'c1';
+    
+    let currentSpeed = 0;
+    let distanceDriven = 0;
+    let sessionCoins = 0;
+    let headlightsOn = true;
+    
+    // Inputs
+    const inputs = { up: false, down: false, left: false, right: false };
+
+    // Cars Database
+    const carsDB = {
+      'c1': { name: 'Striker V8', price: 0, topSpeed: 180, accel: 0.5, handling: 0.15, color: 0x00ffff, scale: [1.8, 1.2, 3.8] },
+      'c2': { name: 'Drift King', price: 300, topSpeed: 210, accel: 0.6, handling: 0.22, color: 0xffea00, scale: [1.7, 1.1, 3.6] },
+      'c3': { name: 'Crimson Fury', price: 1000, topSpeed: 260, accel: 0.8, handling: 0.18, color: 0xff003c, scale: [1.9, 1.0, 4.0] },
+      'c4': { name: 'Nightmare GTR', price: 2500, topSpeed: 320, accel: 1.1, handling: 0.25, color: 0x222222, scale: [1.95, 1.0, 4.1] }
+    };
+
+    // ==========================================
+    // AUDIO SYSTEM (Procedural)
+    // ==========================================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let engineOsc = null, engineGain = null;
+
+    function startEngineSound() {
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      if (!engineOsc) {
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      }
+    }
+    
+    function updateEngineSound() {
+      if(engineOsc && engineGain && gameState === 'PLAYING') {
+        const targetPitch = 40 + Math.abs(currentSpeed) * 1.2;
+        engineOsc.frequency.setTargetAtTime(targetPitch, audioCtx.currentTime, 0.1);
+        engineGain.gain.setTargetAtTime(0.05 + (inputs.up ? 0.05 : 0), audioCtx.currentTime, 0.1);
+      } else if (engineGain) {
+        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+      }
+    }
+
+    function playSound(type) {
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      if(type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+      } else if (type === 'crash') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+      } else if (type === 'horn') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+      }
+    }
+    const playHorn = () => playSound('horn');
+
+    // ==========================================
+    // THREE.JS GRAPHICS SETUP
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    
+    // Sunset / Synthwave Atmosphere
+    scene.background = new THREE.Color(0x1a0b2e);
+    scene.fog = new THREE.FogExp2(0x1a0b2e, 0.004);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
+    const sunsetLight = new THREE.DirectionalLight(0xff0066, 1.5);
+    sunsetLight.position.set(0, 10, -100);
+    scene.add(sunsetLight);
+
+    // Dynamic Elements
+    let carGroup = new THREE.Group();
+    scene.add(carGroup);
+    let headlights = [];
+    
+    // The World / Road
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+    
+    // Neon Road
+    const roadGeo = new THREE.PlaneGeometry(30, 2000);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x050510, roughness: 0.6 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.rotation.x = -Math.PI / 2;
+    worldGroup.add(road);
+
+    // Grid / Lane lines
+    const lanes = new THREE.Group();
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+    for(let i=0; i<100; i++) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 10), lineMat);
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(0, 0.1, -i * 20);
+      lanes.add(line);
+      // Border lines
+      const bL = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 20), new THREE.MeshBasicMaterial({color: 0xff0066}));
+      bL.rotation.x = -Math.PI / 2; bL.position.set(-14, 0.05, -i * 20); lanes.add(bL);
+      const bR = bL.clone(); bR.position.set(14, 0.05, -i * 20); lanes.add(bR);
+    }
+    worldGroup.add(lanes);
+
+    // Spawnables (Coins & Obstacles)
+    const objects = [];
+    const coinGeo = new THREE.TorusGeometry(0.5, 0.15, 8, 16);
+    const coinMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
+    const obsGeo = new THREE.BoxGeometry(2, 1.5, 2);
+    const obsMat = new THREE.MeshStandardMaterial({ color: 0xff003c, emissive: 0x440000 });
+
+    function spawnObject(zPos) {
+      const isCoin = Math.random() > 0.4; // 60% chance coin, 40% obstacle
+      const mesh = new THREE.Mesh(isCoin ? coinGeo : obsGeo, isCoin ? coinMat : obsMat);
+      
+      // Random lane (-10 to 10)
+      mesh.position.set((Math.random() - 0.5) * 20, isCoin ? 1 : 0.75, zPos);
+      mesh.userData = { type: isCoin ? 'coin' : 'obstacle', active: true };
+      
+      worldGroup.add(mesh);
+      objects.push(mesh);
+    }
+    
+    // Initial spawn
+    for(let i=0; i<30; i++) spawnObject(-50 - (i * 40));
+
+    // Car Builder
+    function buildCar(id) {
+      // Clear old car
+      while(carGroup.children.length > 0) carGroup.remove(carGroup.children[0]);
+      headlights = [];
+      
+      const spec = carsDB[id];
+      
+      // Chassis
+      const body = new THREE.Mesh(new THREE.BoxGeometry(...spec.scale), new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.8, roughness: 0.2 }));
+      body.position.y = spec.scale[1]/2 + 0.3;
+      body.castShadow = true;
+      carGroup.add(body);
+
+      // Cabin
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(spec.scale[0]*0.8, spec.scale[1]*0.6, spec.scale[2]*0.5), new THREE.MeshStandardMaterial({ color: 0x000000 }));
+      cabin.position.set(0, spec.scale[1] + 0.3, -spec.scale[2]*0.1);
+      carGroup.add(cabin);
+      
+      // Lights
+      const hlL = new THREE.SpotLight(0x00ffff, headlightsOn?3:0, 100, 0.5, 0.5, 1);
+      hlL.position.set(-0.7, body.position.y, -spec.scale[2]/2);
+      hlL.target.position.set(-0.7, 0, -50);
+      carGroup.add(hlL); carGroup.add(hlL.target);
+      
+      const hlR = new THREE.SpotLight(0x00ffff, headlightsOn?3:0, 100, 0.5, 0.5, 1);
+      hlR.position.set(0.7, body.position.y, -spec.scale[2]/2);
+      hlR.target.position.set(0.7, 0, -50);
+      carGroup.add(hlR); carGroup.add(hlR.target);
+      
+      headlights.push(hlL, hlR);
+
+      // Neon Underglow
+      const underglow = new THREE.PointLight(spec.color, 2, 5);
+      underglow.position.set(0, 0.1, 0);
+      carGroup.add(underglow);
+    }
+
+    function toggleLights() {
+      headlightsOn = !headlightsOn;
+      headlights.forEach(l => l.intensity = headlightsOn ? 3 : 0);
+    }
+
+    // ==========================================
+    // UI MANAGEMENT
+    // ==========================================
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+      document.getElementById(id).classList.add('active-screen');
+    }
+
+    function updateGarageUI() {
+      document.getElementById('garage-coins').innerText = playerCoins;
+      const list = document.getElementById('car-list');
+      list.innerHTML = '';
+      
+      for(let key in carsDB) {
+        const car = carsDB[key];
+        const unlocked = unlockedCars.includes(key);
+        const active = activeCarId === key;
+        
+        const btnHtml = unlocked 
+          ? `<button onclick="selectCar('${key}')" class="px-3 py-1 rounded font-bold text-xs ${active ? 'bg-cyan-500 text-white' : 'bg-slate-700 text-slate-300'}">${active ? 'SELECTED' : 'EQUIP'}</button>`
+          : `<button onclick="buyCar('${key}')" class="px-3 py-1 rounded font-bold text-xs bg-yellow-500 text-black hover:bg-yellow-400 border border-yellow-300 shadow-[0_0_10px_rgba(255,234,0,0.5)]">BUY ${car.price}🪙</button>`;
+
+        list.innerHTML += `
+          <div class="bg-black/40 border ${active ? 'border-cyan-500 shadow-[0_0_10px_rgba(0,255,255,0.2)]' : 'border-slate-700'} rounded-xl p-3 flex justify-between items-center transition cursor-pointer" onclick="previewCar('${key}')">
+            <div>
+              <div class="text-white font-bold italic">${car.name}</div>
+              <div class="text-xs text-slate-400">Speed: ${car.topSpeed}</div>
+            </div>
+            ${btnHtml}
+          </div>`;
+      }
+      previewCar(activeCarId);
+    }
+
+    function previewCar(id) {
+      const car = carsDB[id];
+      document.getElementById('car-title').innerText = car.name;
+      document.getElementById('stat-speed-val').innerText = `${car.topSpeed} KM/H`;
+      document.getElementById('stat-speed').style.width = `${(car.topSpeed/350)*100}%`;
+      document.getElementById('stat-handling').style.width = `${(car.handling/0.3)*100}%`;
+      document.getElementById('stat-accel').style.width = `${(car.accel/1.5)*100}%`;
+      buildCar(id);
+      
+      const btn = document.getElementById('btn-action');
+      if (unlockedCars.includes(id)) {
+        btn.innerText = "PLAY RACE";
+        btn.onclick = () => { selectCar(id); startGame(); };
+      } else {
+        btn.innerText = `BUY FOR ${car.price}`;
+        btn.onclick = () => buyCar(id);
+      }
+    }
+
+    function buyCar(id) {
+      const car = carsDB[id];
+      if (playerCoins >= car.price && !unlockedCars.includes(id)) {
+        playerCoins -= car.price;
+        unlockedCars.push(id);
+        localStorage.setItem('racingCoins', playerCoins);
+        localStorage.setItem('racingUnlocked', JSON.stringify(unlockedCars));
+        selectCar(id);
+      } else {
+        alert("Not enough coins!");
+      }
+    }
+
+    function selectCar(id) {
+      activeCarId = id;
+      updateGarageUI();
+    }
+
+    // ==========================================
+    // GAME LOGIC
+    // ==========================================
+    function startGame() {
+      gameState = 'PLAYING';
+      currentSpeed = 0;
+      distanceDriven = 0;
+      sessionCoins = 0;
+      carGroup.position.set(0,0,0);
+      lanes.position.z = 0;
+      
+      // Reset objects
+      objects.forEach((obj, i) => {
+        obj.position.z = -50 - (i * 40);
+        obj.position.x = (Math.random() - 0.5) * 20;
+        obj.visible = true;
+        obj.userData.active = true;
+      });
+
+      startEngineSound();
+      showScreen('ui-hud');
+    }
+
+    function gameOver() {
+      gameState = 'GAMEOVER';
+      playSound('crash');
+      playerCoins += sessionCoins;
+      localStorage.setItem('racingCoins', playerCoins);
+      
+      document.getElementById('over-dist').innerText = (distanceDriven/1000).toFixed(1) + ' km';
+      document.getElementById('over-coins').innerText = sessionCoins;
+      showScreen('ui-gameover');
+    }
+
+    function goToGarage() {
+      gameState = 'GARAGE';
+      updateGarageUI();
+      showScreen('ui-garage');
+    }
+
+    // ==========================================
+    // INPUT HANDLING (Keyboard & Touch)
+    // ==========================================
+    window.addEventListener('keydown', e => {
+      if(e.key === 'ArrowUp' || e.key === 'w') inputs.up = true;
+      if(e.key === 'ArrowDown' || e.key === 's') inputs.down = true;
+      if(e.key === 'ArrowLeft' || e.key === 'a') inputs.left = true;
+      if(e.key === 'ArrowRight' || e.key === 'd') inputs.right = true;
+      if(e.key === 'h') playHorn();
+    });
+    window.addEventListener('keyup', e => {
+      if(e.key === 'ArrowUp' || e.key === 'w') inputs.up = false;
+      if(e.key === 'ArrowDown' || e.key === 's') inputs.down = false;
+      if(e.key === 'ArrowLeft' || e.key === 'a') inputs.left = false;
+      if(e.key === 'ArrowRight' || e.key === 'd') inputs.right = false;
+    });
+
+    // Touch Buttons
+    const bindTouch = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); inputs[key] = true; });
+      el.addEventListener('touchend', e => { e.preventDefault(); inputs[key] = false; });
+      el.addEventListener('mousedown', e => { inputs[key] = true; });
+      el.addEventListener('mouseup', e => { inputs[key] = false; });
+      el.addEventListener('mouseleave', e => { inputs[key] = false; });
+    };
+    bindTouch('btn-left', 'left'); bindTouch('btn-right', 'right');
+    bindTouch('btn-gas', 'up'); bindTouch('btn-brake', 'down');
+
+    // ==========================================
+    // MAIN LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      updateEngineSound();
+
+      if (gameState === 'GARAGE') {
+        // Slowly rotate camera around car
+        const time = Date.now() * 0.0005;
+        camera.position.x = Math.sin(time) * 10;
+        camera.position.z = Math.cos(time) * 10;
+        camera.position.y = 3;
+        camera.lookAt(0, 1, 0);
+      } 
+      else if (gameState === 'PLAYING') {
+        const spec = carsDB[activeCarId];
+
+        // Acceleration & Physics
+        if (inputs.up) currentSpeed = Math.min(currentSpeed + spec.accel, spec.topSpeed);
+        else if (inputs.down) currentSpeed = Math.max(currentSpeed - spec.accel * 2, -30);
+        else currentSpeed *= 0.98; // Friction
+        
+        const speedMS = currentSpeed / 3.6; // m/s
+        distanceDriven += speedMS * dt;
+
+        // Steering
+        if (currentSpeed > 5) {
+          if (inputs.left) carGroup.position.x -= spec.handling * (currentSpeed/100);
+          if (inputs.right) carGroup.position.x += spec.handling * (currentSpeed/100);
+          // Clamp to road limits
+          carGroup.position.x = Math.max(-13, Math.min(13, carGroup.position.x));
+          
+          // Visual tilt
+          carGroup.rotation.z = THREE.MathUtils.lerp(carGroup.rotation.z, inputs.left ? 0.1 : inputs.right ? -0.1 : 0, 0.1);
+          carGroup.rotation.y = THREE.MathUtils.lerp(carGroup.rotation.y, inputs.left ? 0.05 : inputs.right ? -0.05 : 0, 0.1);
+        }
+
+        // Move World (Treadmill effect)
+        const moveDist = speedMS * dt * 5; // Scaled for visual speed
+        lanes.position.z += moveDist;
+        if(lanes.position.z > 20) lanes.position.z -= 20;
+
+        // Object Management & Collision
+        objects.forEach(obj => {
+          obj.position.z += moveDist;
+          
+          // Spin coins
+          if(obj.userData.type === 'coin') {
+            obj.rotation.y += 0.05;
+          }
+
+          // Collision Check
+          if (obj.userData.active && obj.position.z > -2 && obj.position.z < 2) {
+            const dist = Math.abs(obj.position.x - carGroup.position.x);
+            if (dist < 1.8) { // Hit box size
+              if (obj.userData.type === 'coin') {
+                playSound('coin');
+                sessionCoins += 10;
+                obj.userData.active = false;
+                obj.visible = false;
+                document.getElementById('hud-coins').innerText = sessionCoins;
+              } else if (obj.userData.type === 'obstacle') {
+                gameOver();
+              }
+            }
+          }
+
+          // Recycle objects behind camera
+          if (obj.position.z > 10) {
+            // Find furthest object Z
+            let minZ = 0;
+            objects.forEach(o => { if(o.position.z < minZ) minZ = o.position.z; });
+            
+            obj.position.z = minZ - 40 - (Math.random() * 20);
+            obj.position.x = (Math.random() - 0.5) * 24;
+            obj.userData.active = true;
+            obj.visible = true;
+          }
+        });
+
+        // Update HUD
+        document.getElementById('hud-speed').innerText = Math.floor(currentSpeed);
+        document.getElementById('hud-dist').innerText = (distanceDriven/1000).toFixed(1) + ' km';
+
+        // Camera follow
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, carGroup.position.x * 0.5, 0.1);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4 + (currentSpeed * 0.01), 0.1);
+        camera.position.z = 8 + (currentSpeed * 0.01);
+        camera.lookAt(carGroup.position.x * 0.2, 1, -20);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Init
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    updateGarageUI();
+    animate();
+  </script>
+</body>
+</html>
